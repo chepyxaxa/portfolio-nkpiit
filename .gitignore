@@ -1,0 +1,8 @@
+﻿database/*_backup.db
+database/*_before_*.db
+database/*.db-journal
+database/*.sqlite-wal
+database/*.sqlite-shm
+.env
+.env.*
+!.env.example

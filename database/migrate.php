@@ -9,97 +9,139 @@ $db = $database->connect();
 try {
     $db->beginTransaction();
 
-    // Связи проектов с направлениями
-    $db->exec("
-        CREATE TABLE IF NOT EXISTS project_directions (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            project_id INTEGER NOT NULL,
-            direction_id INTEGER NOT NULL,
-            FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
-            FOREIGN KEY (direction_id) REFERENCES directions(id),
-            UNIQUE (project_id, direction_id)
-        )
-    ");
+    // ========================================
+    // 1. УБИРАЕМ direction_id ИЗ projects
+    // ========================================
 
-    // Связи объявлений с направлениями
-    $db->exec("
-        CREATE TABLE IF NOT EXISTS team_post_directions (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            team_post_id INTEGER NOT NULL,
-            direction_id INTEGER NOT NULL,
-            FOREIGN KEY (team_post_id) REFERENCES team_posts(id) ON DELETE CASCADE,
-            FOREIGN KEY (direction_id) REFERENCES directions(id),
-            UNIQUE (team_post_id, direction_id)
-        )
-    ");
+    $columns = $db->query("PRAGMA table_info(projects)")
+        ->fetchAll(PDO::FETCH_ASSOC);
 
-    // Создатели проектов
-    $db->exec("
-        CREATE TABLE IF NOT EXISTS project_creators (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            project_id INTEGER NOT NULL,
-            user_id INTEGER NOT NULL,
-            FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-            UNIQUE (project_id, user_id)
-        )
-    ");
+    $hasDirectionId = false;
 
-    // Создатели объявлений
-    $db->exec("
-        CREATE TABLE IF NOT EXISTS team_post_creators (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            team_post_id INTEGER NOT NULL,
-            user_id INTEGER NOT NULL,
-            FOREIGN KEY (team_post_id) REFERENCES team_posts(id) ON DELETE CASCADE,
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-            UNIQUE (team_post_id, user_id)
-        )
-    ");
+    foreach ($columns as $column) {
+        if ($column['name'] === 'direction_id') {
+            $hasDirectionId = true;
+            break;
+        }
+    }
 
-    // Участники объявлений
-    $db->exec("
-        CREATE TABLE IF NOT EXISTS team_post_members (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            team_post_id INTEGER NOT NULL,
-            user_id INTEGER NOT NULL,
-            FOREIGN KEY (team_post_id) REFERENCES team_posts(id) ON DELETE CASCADE,
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-            UNIQUE (team_post_id, user_id)
-        )
-    ");
+    if ($hasDirectionId) {
 
-    // Переносим существующие направления проектов
-    $db->exec("
-        INSERT OR IGNORE INTO project_directions (project_id, direction_id)
-        SELECT id, direction_id
-        FROM projects
-    ");
+        $db->exec("
+            CREATE TABLE projects_new (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                author_id INTEGER NOT NULL,
+                category_id INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                description TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending'
+                    CHECK (status IN ('pending', 'published', 'rejected')),
+                rejection_reason TEXT,
+                moderated_by INTEGER,
+                moderated_at TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    // Переносим существующие направления объявлений
-    $db->exec("
-        INSERT OR IGNORE INTO team_post_directions (team_post_id, direction_id)
-        SELECT id, direction_id
-        FROM team_posts
-    ");
+                FOREIGN KEY (author_id) REFERENCES users(id),
+                FOREIGN KEY (category_id) REFERENCES categories(id),
+                FOREIGN KEY (moderated_by) REFERENCES users(id)
+            )
+        ");
 
-    // Индексы для быстрого поиска связей
-    $db->exec("
-        CREATE INDEX IF NOT EXISTS idx_project_directions_direction
-        ON project_directions(direction_id)
-    ");
+        $db->exec("
+            INSERT INTO projects_new (
+                id,
+                author_id,
+                category_id,
+                title,
+                description,
+                status,
+                rejection_reason,
+                moderated_by,
+                moderated_at,
+                created_at,
+                updated_at
+            )
+            SELECT
+                id,
+                author_id,
+                category_id,
+                title,
+                description,
+                status,
+                rejection_reason,
+                moderated_by,
+                moderated_at,
+                created_at,
+                updated_at
+            FROM projects
+        ");
 
-    $db->exec("
-        CREATE INDEX IF NOT EXISTS idx_team_post_directions_direction
-        ON team_post_directions(direction_id)
-    ");
+        $db->exec("DROP TABLE projects");
+
+        $db->exec("
+            ALTER TABLE projects_new
+            RENAME TO projects
+        ");
+    }
+
+    // ========================================
+    // 2. УБИРАЕМ direction_id ИЗ team_posts
+    // ========================================
+
+    $columns = $db->query("PRAGMA table_info(team_posts)")
+        ->fetchAll(PDO::FETCH_ASSOC);
+
+    $hasDirectionId = false;
+
+    foreach ($columns as $column) {
+        if ($column['name'] === 'direction_id') {
+            $hasDirectionId = true;
+            break;
+        }
+    }
+
+    if ($hasDirectionId) {
+
+        $db->exec("
+            CREATE TABLE team_posts_new (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                author_id INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                description TEXT NOT NULL,
+                planned_result TEXT,
+                needed_people TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending'
+                    CHECK (status IN ('pending', 'published', 'rejected')),
+                rejection_reason TEXT,
+                moderated_by INTEGER,
+                moderated_at TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+                FOREIGN KEY (author_id) REFERENCES users(id),
+                FOREIGN KEY (moderated_by) REFERENCES users(id)
+            )
+        ");
+
+        $db->exec("DROP TABLE team_posts");
+
+        $db->exec("
+            ALTER TABLE team_posts_new
+            RENAME TO team_posts
+        ");
+    }
+
+    // ========================================
+    // 3. ЗАВЕРШАЕМ МИГРАЦИЮ
+    // ========================================
 
     $db->commit();
 
     echo '<h2>Структура базы данных успешно обновлена!</h2>';
-    echo '<p>Новые таблицы созданы, существующие направления перенесены.</p>';
 
 } catch (Throwable $e) {
+
     if ($db->inTransaction()) {
         $db->rollBack();
     }
