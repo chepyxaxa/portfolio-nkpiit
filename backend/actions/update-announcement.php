@@ -249,7 +249,10 @@ try {
 
             if ($files['error'][$i] !== UPLOAD_ERR_OK) {
                 throw new Exception(
-                    'Не удалось загрузить одну из фотографий.'
+                    'Ошибка загрузки фотографии. Код: '
+                    . $files['error'][$i]
+                    . '. Имя файла: '
+                    . $files['name'][$i]
                 );
             }
 

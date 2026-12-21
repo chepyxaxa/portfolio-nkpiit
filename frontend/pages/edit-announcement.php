@@ -645,7 +645,6 @@ imagesInput.addEventListener('change', () => {
 
     renderImages();
 
-    imagesInput.value = '';
 });
 
 

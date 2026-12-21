@@ -4218,3 +4218,152 @@ img {
         overflow-wrap: anywhere;
     }
 }
+
+
+/* ========================================
+   ПРОСМОТР ПУБЛИКАЦИИ В АДМИН-ПАНЕЛИ
+======================================== */
+
+.admin-view-card {
+    padding: 32px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(240, 243, 226, 0.12);
+    border-radius: 10px;
+}
+
+
+/* Заголовки внутри карточки */
+
+.admin-view-card .admin-project-title {
+    margin: 30px 0 15px;
+    font-size: 19px;
+}
+
+.admin-view-card>.admin-project-title:first-child {
+    margin-top: 0;
+}
+
+
+/* Описание */
+
+.admin-view-card .admin-project-description {
+    margin: 16px 0 25px;
+}
+
+
+/* Списки создателей и участников */
+
+.admin-view-card>p {
+    margin: 10px 0;
+    color: rgba(240, 243, 226, 0.75);
+    font-size: 14px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+
+/* Фотографии */
+
+.admin-view-card img {
+    width: 400px;
+    max-width: 100%;
+    max-height: 320px;
+    object-fit: cover;
+    border: 1px solid rgba(240, 243, 226, 0.12);
+    border-radius: 10px;
+}
+
+
+/* Дополнительные разделы */
+
+.admin-view-section {
+    margin-top: 45px;
+}
+
+.admin-view-section .admin-section-heading {
+    margin-bottom: 22px;
+}
+
+
+/* Формы модерации */
+
+.admin-view-section form {
+    margin-bottom: 20px;
+}
+
+.admin-view-section label {
+    display: block;
+    margin-bottom: 10px;
+    color: rgba(240, 243, 226, 0.7);
+    font-size: 13px;
+}
+
+.admin-view-section textarea {
+    display: block;
+    width: 100%;
+    max-width: 650px;
+    min-height: 110px;
+    margin-bottom: 16px;
+    padding: 14px 16px;
+    border: 1px solid rgba(240, 243, 226, 0.18);
+    border-radius: 8px;
+    outline: none;
+    background: #151515;
+    color: #F0F3E2;
+    font-family: var(--font-main);
+    font-size: 14px;
+    resize: vertical;
+}
+
+.admin-view-section textarea:focus {
+    border-color: var(--color-accent);
+}
+
+
+/* Кнопки */
+
+.admin-view-section button {
+    min-height: 42px;
+    padding: 11px 22px;
+    border: 1px solid var(--color-accent);
+    border-radius: 30px;
+    background: var(--color-accent);
+    color: #080808;
+    font-family: var(--font-main);
+    font-size: 13px;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.admin-view-section button:hover {
+    border-color: var(--color-accent-dark);
+    background: var(--color-accent-dark);
+}
+
+
+/* Удаление */
+
+.admin-view-section.admin-delete-section button {
+    border-color: rgba(185, 74, 74, 0.7);
+    background: #7D2929;
+    color: #FFFFFF;
+}
+
+.admin-view-section.admin-delete-section button:hover {
+    border-color: #A33333;
+    background: #A33333;
+}
+
+
+/* Адаптивность */
+
+@media (max-width: 700px) {
+    .admin-view-card {
+        padding: 22px 18px;
+    }
+    .admin-view-card .admin-project-title {
+        font-size: 18px;
+    }
+    .admin-view-section {
+        margin-top: 35px;
+    }
+}
